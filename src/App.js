@@ -1,14 +1,13 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
 
-// ── Constants ──────────────────────────────────────────────────────────────────
 const SIZES = ["Q", "N", "P", "D"];
 const SIZE_LABELS = { Q: "Quarter", N: "Nip", P: "Pint", D: "Full (Double)" };
 const todayStr = () => new Date().toISOString().split("T")[0];
 const fmtDate = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 
-// ── CSS ────────────────────────────────────────────────────────────────────────
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
@@ -70,7 +69,6 @@ body{font-family:'DM Sans',sans-serif;background:#0d0905;color:#ede0cc;min-heigh
 .sheet-input{background:rgba(255,255,255,.06);border:1px solid rgba(200,130,50,.2);border-radius:5px;color:#ede0cc;font-size:12px;font-family:'DM Sans',sans-serif;padding:4px 8px;width:60px;text-align:center;outline:none;transition:.15s}
 .sheet-input:focus{border-color:#d4a055;background:rgba(212,160,85,.1)}
 .fr{display:grid;gap:12px;margin-bottom:14px}
-.fr.c2{grid-template-columns:1fr 1fr}
 .fr.c3{grid-template-columns:1fr 1fr 1fr}
 .fr.c4{grid-template-columns:1fr 1fr 1fr 1fr}
 label{display:block;font-size:10px;color:#6a5030;margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
@@ -122,17 +120,12 @@ select option{background:#160e07;color:#ede0cc}
 @media(max-width:600px){.sb{display:none}.main{margin-left:0;padding:14px}}
 `;
 
-// ══════════════════════════════════════════════════════════════════════════════
 export default function App() {
   const [user, setUser] = useState(null);
   const [page, setPage] = useState("sheet");
   const [brands, setBrands] = useState([]);
   const [rates, setRates] = useState({});
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    loadBrandsAndRates();
-  }, []);
 
   const loadBrandsAndRates = async () => {
     const { data: brandData } = await supabase.from("brands").select("name").order("name");
@@ -149,6 +142,8 @@ export default function App() {
     setLoading(false);
   };
 
+  useEffect(() => { loadBrandsAndRates(); }, []);
+
   if (loading) return <><style>{CSS}</style><div className="loading">🍷 Loading Srinivas Wines...</div></>;
   if (!user) return <><style>{CSS}</style><Login onLogin={(u) => { setUser(u); setPage("sheet"); }} /></>;
 
@@ -160,10 +155,10 @@ export default function App() {
       <div className="app">
         <Sidebar page={page} setPage={setPage} user={user} onLogout={() => setUser(null)} isPartner={isPartner} />
         <div className="main">
-          {page === "dashboard" && <Dashboard isPartner={isPartner} rates={rates} brands={brands} />}
+          {page === "dashboard" && <Dashboard />}
           {page === "sheet" && <DailySheet brands={brands} rates={rates} user={user} />}
           {page === "cash" && <CashFlow user={user} />}
-          {page === "history" && <History brands={brands} rates={rates} isPartner={isPartner} />}
+          {page === "history" && <History brands={brands} rates={rates} />}
           {page === "brands" && (isPartner ? <BrandRates brands={brands} setBrands={setBrands} rates={rates} setRates={setRates} onRefresh={loadBrandsAndRates} /> : <Restricted />)}
           {page === "users" && (isPartner ? <UserMgmt /> : <Restricted />)}
         </div>
@@ -172,7 +167,6 @@ export default function App() {
   );
 }
 
-// ══════════════════ LOGIN ═════════════════════════════════════════════════════
 function Login({ onLogin }) {
   const [un, setUn] = useState("");
   const [pw, setPw] = useState("");
@@ -182,12 +176,7 @@ function Login({ onLogin }) {
   const submit = async () => {
     if (!un || !pw) { setErr("Please enter username and password."); return; }
     setLoading(true);
-    const { data, error } = await supabase
-      .from("users")
-      .select("*")
-      .eq("username", un.trim())
-      .eq("password", pw)
-      .single();
+    const { data } = await supabase.from("users").select("*").eq("username", un.trim()).eq("password", pw).single();
     setLoading(false);
     if (data) onLogin(data);
     else setErr("Invalid username or password.");
@@ -207,22 +196,18 @@ function Login({ onLogin }) {
   );
 }
 
-// ══════════════════ SIDEBAR ═══════════════════════════════════════════════════
 function Sidebar({ page, setPage, user, onLogout, isPartner }) {
   const nav = [
     { id: "dashboard", ico: "📊", label: "Dashboard", partner: true },
-    { id: "sheet", ico: "📋", label: "Daily Sheet", partner: false },
-    { id: "cash", ico: "💰", label: "Cash Flow", partner: false },
-    { id: "history", ico: "📅", label: "History", partner: true },
-    { id: "brands", ico: "🏷️", label: "Brands & Rates", partner: true },
-    { id: "users", ico: "👥", label: "Users", partner: true },
+    { id: "sheet",     ico: "📋", label: "Daily Sheet", partner: false },
+    { id: "cash",      ico: "💰", label: "Cash Flow",   partner: false },
+    { id: "history",   ico: "📅", label: "History",     partner: true },
+    { id: "brands",    ico: "🏷️", label: "Brands & Rates", partner: true },
+    { id: "users",     ico: "👥", label: "Users",       partner: true },
   ];
   return (
     <div className="sb">
-      <div className="sb-logo">
-        <h2>🍷 Srinivas Wines</h2>
-        <p>Management System</p>
-      </div>
+      <div className="sb-logo"><h2>🍷 Srinivas Wines</h2><p>Management System</p></div>
       <div className="nav">
         {nav.map((n) => (!n.partner || isPartner) && (
           <div key={n.id} className={`ni${page === n.id ? " active" : ""}`} onClick={() => setPage(n.id)}>
@@ -241,7 +226,6 @@ function Sidebar({ page, setPage, user, onLogout, isPartner }) {
   );
 }
 
-// ══════════════════ DAILY SHEET ═══════════════════════════════════════════════
 function DailySheet({ brands, rates, user }) {
   const [date, setDate] = useState(todayStr());
   const [cashier, setCashier] = useState(user.name);
@@ -250,34 +234,29 @@ function DailySheet({ brands, rates, user }) {
   const [saved, setSaved] = useState(false);
   const [msg, setMsg] = useState(null);
 
-  useEffect(() => { loadSheet(date); }, [date, brands]);
-
   const loadSheet = async (d) => {
     setSaved(false);
-    // Check if sheet exists
     const { data: existing } = await supabase.from("daily_sheets").select("*").eq("date", d).single();
     if (existing) {
       setCashier(existing.cashier);
       const { data: rowData } = await supabase.from("sheet_rows").select("*").eq("sheet_id", existing.id);
-      const built = brands.map((brand) => {
+      setRows(brands.map((brand) => {
         const sizes = {};
         SIZES.forEach((s) => {
           const found = rowData?.find((r) => r.brand_name === brand && r.size === s);
           sizes[s] = found ? { ob: found.ob, r: found.r, t: found.t, s: found.s, cb: found.cb } : { ob: 0, r: 0, t: 0, s: 0, cb: 0 };
         });
         return { brand, sizes };
-      });
-      setRows(built);
+      }));
       setSaved(true);
     } else {
-      // Load CB from previous date as OB
       const { data: prevSheet } = await supabase.from("daily_sheets").select("*").lt("date", d).order("date", { ascending: false }).limit(1).single();
       let prevRows = null;
       if (prevSheet) {
         const { data: pr } = await supabase.from("sheet_rows").select("*").eq("sheet_id", prevSheet.id);
         prevRows = pr;
       }
-      const built = brands.map((brand) => {
+      setRows(brands.map((brand) => {
         const sizes = {};
         SIZES.forEach((s) => {
           const prev = prevRows?.find((r) => r.brand_name === brand && r.size === s);
@@ -285,58 +264,41 @@ function DailySheet({ brands, rates, user }) {
           sizes[s] = { ob, r: 0, t: ob, s: 0, cb: ob };
         });
         return { brand, sizes };
-      });
-      setRows(built);
+      }));
     }
   };
 
+  useEffect(() => { loadSheet(date); }, [date, brands]);
+
   const update = (bi, size, field, val) => {
     const n = parseInt(val) || 0;
-    setRows((prev) =>
-      prev.map((row, i) => {
-        if (i !== bi) return row;
-        const sz = { ...row.sizes[size], [field]: n };
-        if (field === "r") { sz.t = (sz.ob || 0) + n; sz.cb = sz.t - (sz.s || 0); }
-        if (field === "s") { sz.cb = (sz.t || 0) - n; }
-        if (field === "ob") { sz.t = n + (sz.r || 0); sz.cb = sz.t - (sz.s || 0); }
-        return { ...row, sizes: { ...row.sizes, [size]: sz } };
-      })
-    );
+    setRows((prev) => prev.map((row, i) => {
+      if (i !== bi) return row;
+      const sz = { ...row.sizes[size], [field]: n };
+      if (field === "r") { sz.t = (sz.ob || 0) + n; sz.cb = sz.t - (sz.s || 0); }
+      if (field === "s") { sz.cb = (sz.t || 0) - n; }
+      if (field === "ob") { sz.t = n + (sz.r || 0); sz.cb = sz.t - (sz.s || 0); }
+      return { ...row, sizes: { ...row.sizes, [size]: sz } };
+    }));
     setSaved(false);
   };
 
   const rowAmount = (row) => SIZES.reduce((sum, s) => sum + (row.sizes[s].s || 0) * (rates[row.brand]?.[s] || 0), 0);
   const grandTotal = rows.reduce((a, r) => a + rowAmount(r), 0);
-  const totalSold = rows.reduce((a, r) => a + SIZES.reduce((b, s) => b + (r.sizes[s].s || 0), 0), 0);
+  const totalSold  = rows.reduce((a, r) => a + SIZES.reduce((b, s) => b + (r.sizes[s].s || 0), 0), 0);
 
   const save = async () => {
     setSaving(true);
-    // Upsert sheet
-    const { data: sheet, error } = await supabase.from("daily_sheets").upsert(
-      { date, cashier, grand_total: grandTotal, saved_at: new Date().toISOString() },
-      { onConflict: "date" }
-    ).select().single();
-
-    if (error) { setMsg({ t: "e", m: "Error saving sheet." }); setSaving(false); return; }
-
-    // Delete old rows and reinsert
+    const { data: sheet, error: sheetError } = await supabase.from("daily_sheets")
+      .upsert({ date, cashier, grand_total: grandTotal, saved_at: new Date().toISOString() }, { onConflict: "date" })
+      .select().single();
+    if (sheetError || !sheet) { setMsg({ t: "e", m: "Error saving sheet." }); setSaving(false); return; }
     await supabase.from("sheet_rows").delete().eq("sheet_id", sheet.id);
-    const rowsToInsert = [];
-    rows.forEach((row) => {
-      SIZES.forEach((s) => {
-        rowsToInsert.push({ sheet_id: sheet.id, brand_name: row.brand, size: s, ob: row.sizes[s].ob || 0, r: row.sizes[s].r || 0, t: row.sizes[s].t || 0, s: row.sizes[s].s || 0, cb: row.sizes[s].cb || 0 });
-      });
-    });
-    await supabase.from("sheet_rows").insert(rowsToInsert);
-
-    // Upsert sales cash log
-    await supabase.from("cash_logs").upsert(
-      { date, type: "sales", amount: grandTotal, note: `Sales — ${fmtDate(date)}`, by_user: user.name },
-      { onConflict: "date,type" }
-    );
-
-    setSaving(false);
-    setSaved(true);
+    const ins = [];
+    rows.forEach((row) => SIZES.forEach((s) => ins.push({ sheet_id: sheet.id, brand_name: row.brand, size: s, ob: row.sizes[s].ob || 0, r: row.sizes[s].r || 0, t: row.sizes[s].t || 0, s: row.sizes[s].s || 0, cb: row.sizes[s].cb || 0 })));
+    await supabase.from("sheet_rows").insert(ins);
+    await supabase.from("cash_logs").upsert({ date, type: "sales", amount: grandTotal, note: `Sales — ${fmtDate(date)}`, by_user: user.name }, { onConflict: "date,type" });
+    setSaving(false); setSaved(true);
     setMsg({ t: "s", m: "Sheet saved successfully!" });
     setTimeout(() => setMsg(null), 3000);
   };
@@ -361,35 +323,28 @@ function DailySheet({ brands, rates, user }) {
             <tr>
               <th className="left" style={{ minWidth: 140 }}>Brand</th>
               <th style={{ minWidth: 50 }}>Size</th>
-              <th title="Opening Balance">OB</th>
-              <th title="Received">R</th>
-              <th title="Total = OB + R">T</th>
-              <th title="Sold">S</th>
-              <th title="Closing Balance">CB</th>
-              <th title="Rate per bottle">Rate (₹)</th>
-              <th title="Amount = S × Rate">Amount (₹)</th>
+              <th>OB</th><th>R</th><th>T</th><th>S</th><th>CB</th>
+              <th>Rate (₹)</th><th>Amount (₹)</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, bi) =>
-              SIZES.map((sz, si) => {
-                const cell = row.sizes[sz];
-                const rate = rates[row.brand]?.[sz] || 0;
-                return (
-                  <tr key={row.brand + sz} className={si === 0 ? "brand-row" : ""}>
-                    {si === 0 && <td className="brand-cell" rowSpan={4}>{row.brand}</td>}
-                    <td className="size-cell">{sz} <span style={{ color: "#4a3820", fontSize: 10 }}>({SIZE_LABELS[sz]})</span></td>
-                    <td><input className="sheet-input" type="number" min="0" value={cell.ob || ""} onChange={(e) => update(bi, sz, "ob", e.target.value)} /></td>
-                    <td><input className="sheet-input" type="number" min="0" value={cell.r || ""} onChange={(e) => update(bi, sz, "r", e.target.value)} /></td>
-                    <td className="total-cell">{(cell.ob || 0) + (cell.r || 0)}</td>
-                    <td><input className="sheet-input" type="number" min="0" value={cell.s || ""} onChange={(e) => update(bi, sz, "s", e.target.value)} /></td>
-                    <td style={{ color: (cell.cb || 0) < 0 ? "#e08080" : "#c0a070" }}>{(cell.ob || 0) + (cell.r || 0) - (cell.s || 0)}</td>
-                    <td style={{ color: "#7a6040", fontSize: 11 }}>{rate > 0 ? inr(rate) : "—"}</td>
-                    {si === 0 && <td className="amount-cell" rowSpan={4}>{rowAmount(row) > 0 ? inr(rowAmount(row)) : "—"}</td>}
-                  </tr>
-                );
-              })
-            )}
+            {rows.map((row, bi) => SIZES.map((sz, si) => {
+              const cell = row.sizes[sz];
+              const rate = rates[row.brand]?.[sz] || 0;
+              return (
+                <tr key={row.brand + sz} className={si === 0 ? "brand-row" : ""}>
+                  {si === 0 && <td className="brand-cell" rowSpan={4}>{row.brand}</td>}
+                  <td className="size-cell">{sz} <span style={{ color: "#4a3820", fontSize: 10 }}>({SIZE_LABELS[sz]})</span></td>
+                  <td><input className="sheet-input" type="number" min="0" value={cell.ob || ""} onChange={(e) => update(bi, sz, "ob", e.target.value)} /></td>
+                  <td><input className="sheet-input" type="number" min="0" value={cell.r || ""}  onChange={(e) => update(bi, sz, "r",  e.target.value)} /></td>
+                  <td className="total-cell">{(cell.ob || 0) + (cell.r || 0)}</td>
+                  <td><input className="sheet-input" type="number" min="0" value={cell.s || ""}  onChange={(e) => update(bi, sz, "s",  e.target.value)} /></td>
+                  <td style={{ color: (cell.cb || 0) < 0 ? "#e08080" : "#c0a070" }}>{(cell.ob || 0) + (cell.r || 0) - (cell.s || 0)}</td>
+                  <td style={{ color: "#7a6040", fontSize: 11 }}>{rate > 0 ? inr(rate) : "—"}</td>
+                  {si === 0 && <td className="amount-cell" rowSpan={4}>{rowAmount(row) > 0 ? inr(rowAmount(row)) : "—"}</td>}
+                </tr>
+              );
+            }))}
           </tbody>
           <tfoot>
             <tr>
@@ -407,21 +362,20 @@ function DailySheet({ brands, rates, user }) {
   );
 }
 
-// ══════════════════ CASH FLOW ══════════════════════════════════════════════════
 function CashFlow({ user }) {
-  const [date, setDate] = useState(todayStr());
-  const [type, setType] = useState("in");
+  const [date, setDate]     = useState(todayStr());
+  const [type, setType]     = useState("in");
   const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [logs, setLogs] = useState([]);
-  const [msg, setMsg] = useState(null);
-
-  useEffect(() => { loadLogs(date); }, [date]);
+  const [note, setNote]     = useState("");
+  const [logs, setLogs]     = useState([]);
+  const [msg, setMsg]       = useState(null);
 
   const loadLogs = async (d) => {
     const { data } = await supabase.from("cash_logs").select("*").eq("date", d).order("created_at");
     setLogs(data || []);
   };
+
+  useEffect(() => { loadLogs(date); }, [date]);
 
   const add = async () => {
     if (!amount || isNaN(amount)) { setMsg({ t: "e", m: "Enter a valid amount." }); return; }
@@ -433,9 +387,9 @@ function CashFlow({ user }) {
   };
 
   const salesAmt = logs.filter((c) => c.type === "sales").reduce((a, c) => a + c.amount, 0);
-  const inAmt = logs.filter((c) => c.type === "in").reduce((a, c) => a + c.amount, 0);
-  const outAmt = logs.filter((c) => c.type === "out").reduce((a, c) => a + c.amount, 0);
-  const openAmt = logs.filter((c) => c.type === "opening").reduce((a, c) => a + c.amount, 0);
+  const inAmt    = logs.filter((c) => c.type === "in").reduce((a, c) => a + c.amount, 0);
+  const outAmt   = logs.filter((c) => c.type === "out").reduce((a, c) => a + c.amount, 0);
+  const openAmt  = logs.filter((c) => c.type === "opening").reduce((a, c) => a + c.amount, 0);
   const closeBal = openAmt + salesAmt + inAmt - outAmt;
 
   return (
@@ -464,7 +418,7 @@ function CashFlow({ user }) {
         </div>
         <div className="fr c3">
           <div><label>Amount (₹)</label><input type="number" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-          <div><label>Note</label><input placeholder="e.g. Petty cash, rent paid…" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <div><label>Note</label><input placeholder="e.g. Petty cash, rent…" value={note} onChange={(e) => setNote(e.target.value)} /></div>
           <div style={{ display: "flex", alignItems: "flex-end" }}><button className="btn btn-p" onClick={add} style={{ width: "100%" }}>Add Entry</button></div>
         </div>
       </div>
@@ -492,11 +446,10 @@ function CashFlow({ user }) {
   );
 }
 
-// ══════════════════ HISTORY ════════════════════════════════════════════════════
-function History({ brands, rates, isPartner }) {
-  const [sheets, setSheets] = useState([]);
+function History({ brands, rates }) {
+  const [sheets, setSheets]   = useState([]);
   const [selected, setSelected] = useState(null);
-  const [rows, setRows] = useState([]);
+  const [rows, setRows]       = useState([]);
 
   useEffect(() => {
     supabase.from("daily_sheets").select("*").order("date", { ascending: false }).then(({ data }) => setSheets(data || []));
@@ -504,15 +457,14 @@ function History({ brands, rates, isPartner }) {
 
   const viewSheet = async (sheet) => {
     const { data } = await supabase.from("sheet_rows").select("*").eq("sheet_id", sheet.id);
-    const built = brands.map((brand) => {
+    setRows(brands.map((brand) => {
       const sizes = {};
       SIZES.forEach((s) => {
         const found = data?.find((r) => r.brand_name === brand && r.size === s);
         sizes[s] = found || { ob: 0, r: 0, t: 0, s: 0, cb: 0 };
       });
       return { brand, sizes };
-    });
-    setRows(built);
+    }));
     setSelected(sheet);
   };
 
@@ -526,29 +478,24 @@ function History({ brands, rates, isPartner }) {
         </div>
         <div className="sheet-wrap">
           <table className="sheet">
-            <thead>
-              <tr><th className="left">Brand</th><th>Size</th><th>OB</th><th>R</th><th>T</th><th>S</th><th>CB</th><th>Rate (₹)</th><th>Amount (₹)</th></tr>
-            </thead>
+            <thead><tr><th className="left">Brand</th><th>Size</th><th>OB</th><th>R</th><th>T</th><th>S</th><th>CB</th><th>Rate (₹)</th><th>Amount (₹)</th></tr></thead>
             <tbody>
-              {rows.map((row) =>
-                SIZES.map((sz, si) => {
-                  const cell = row.sizes[sz];
-                  const rate = rates[row.brand]?.[sz] || 0;
-                  const rowAmt = SIZES.reduce((a, s) => a + (row.sizes[s].s || 0) * (rates[row.brand]?.[s] || 0), 0);
-                  return (
-                    <tr key={row.brand + sz} className={si === 0 ? "brand-row" : ""}>
-                      {si === 0 && <td className="brand-cell" rowSpan={4}>{row.brand}</td>}
-                      <td className="size-cell">{sz}</td>
-                      <td>{cell.ob || 0}</td><td>{cell.r || 0}</td>
-                      <td className="total-cell">{cell.t || 0}</td>
-                      <td>{cell.s || 0}</td>
-                      <td>{cell.cb || 0}</td>
-                      <td style={{ color: "#7a6040", fontSize: 11 }}>{rate > 0 ? inr(rate) : "—"}</td>
-                      {si === 0 && <td className="amount-cell" rowSpan={4}>{rowAmt > 0 ? inr(rowAmt) : "—"}</td>}
-                    </tr>
-                  );
-                })
-              )}
+              {rows.map((row) => SIZES.map((sz, si) => {
+                const cell = row.sizes[sz];
+                const rate = rates[row.brand]?.[sz] || 0;
+                const rowAmt = SIZES.reduce((a, s) => a + (row.sizes[s].s || 0) * (rates[row.brand]?.[s] || 0), 0);
+                return (
+                  <tr key={row.brand + sz} className={si === 0 ? "brand-row" : ""}>
+                    {si === 0 && <td className="brand-cell" rowSpan={4}>{row.brand}</td>}
+                    <td className="size-cell">{sz}</td>
+                    <td>{cell.ob || 0}</td><td>{cell.r || 0}</td>
+                    <td className="total-cell">{cell.t || 0}</td>
+                    <td>{cell.s || 0}</td><td>{cell.cb || 0}</td>
+                    <td style={{ color: "#7a6040", fontSize: 11 }}>{rate > 0 ? inr(rate) : "—"}</td>
+                    {si === 0 && <td className="amount-cell" rowSpan={4}>{rowAmt > 0 ? inr(rowAmt) : "—"}</td>}
+                  </tr>
+                );
+              }))}
             </tbody>
             <tfoot>
               <tr>
@@ -588,21 +535,22 @@ function History({ brands, rates, isPartner }) {
   );
 }
 
-// ══════════════════ BRAND & RATES ═════════════════════════════════════════════
 function BrandRates({ brands, setBrands, rates, setRates, onRefresh }) {
   const [newBrand, setNewBrand] = useState("");
-  const [editRates, setEditRates] = useState(() => JSON.parse(JSON.stringify(rates)));
+  const [editRates, setEditRates] = useState({});
   const [msg, setMsg] = useState(null);
 
   useEffect(() => { setEditRates(JSON.parse(JSON.stringify(rates))); }, [rates]);
 
+  // suppress unused prop warnings — these are passed for future use
+  void setBrands; void setRates;
+
   const addBrand = async () => {
     const b = newBrand.trim();
-    if (!b) return;
-    if (brands.includes(b)) { setMsg({ t: "e", m: "Brand already exists." }); return; }
+    if (!b || brands.includes(b)) { setMsg({ t: "e", m: b ? "Brand already exists." : "Enter a brand name." }); return; }
     await supabase.from("brands").insert({ name: b });
     setNewBrand("");
-    setMsg({ t: "s", m: `Brand "${b}" added!` });
+    setMsg({ t: "s", m: `"${b}" added!` });
     setTimeout(() => setMsg(null), 2000);
     onRefresh();
   };
@@ -617,7 +565,7 @@ function BrandRates({ brands, setBrands, rates, setRates, onRefresh }) {
   const saveRates = async () => {
     const upserts = [];
     Object.entries(editRates).forEach(([brand, sizes]) => {
-      SIZES.forEach((s) => { upserts.push({ brand_name: brand, size: s, price: sizes[s] || 0 }); });
+      SIZES.forEach((s) => upserts.push({ brand_name: brand, size: s, price: sizes[s] || 0 }));
     });
     await supabase.from("rates").upsert(upserts, { onConflict: "brand_name,size" });
     setMsg({ t: "s", m: "Rates saved!" });
@@ -626,7 +574,7 @@ function BrandRates({ brands, setBrands, rates, setRates, onRefresh }) {
   };
 
   const updateRate = (brand, size, val) => {
-    setEditRates((prev) => ({ ...prev, [brand]: { ...prev[brand], [size]: parseFloat(val) || 0 } }));
+    setEditRates((prev) => ({ ...prev, [brand]: { ...(prev[brand] || {}), [size]: parseFloat(val) || 0 } }));
   };
 
   return (
@@ -637,13 +585,13 @@ function BrandRates({ brands, setBrands, rates, setRates, onRefresh }) {
       <div className="card">
         <div className="card-hdr"><span className="card-title">Add New Brand</span></div>
         <div style={{ display: "flex", gap: 12 }}>
-          <input placeholder="Brand name e.g. Johnnie Walker Black" value={newBrand} onChange={(e) => setNewBrand(e.target.value)} style={{ maxWidth: 340 }} onKeyDown={(e) => e.key === "Enter" && addBrand()} />
+          <input placeholder="Brand name e.g. Johnnie Walker" value={newBrand} onChange={(e) => setNewBrand(e.target.value)} style={{ maxWidth: 340 }} onKeyDown={(e) => e.key === "Enter" && addBrand()} />
           <button className="btn btn-p" onClick={addBrand}>Add Brand</button>
         </div>
       </div>
       <div className="card">
         <div className="card-hdr">
-          <span className="card-title">Brands & Selling Rates (₹ per bottle)</span>
+          <span className="card-title">Selling Rates (₹ per bottle)</span>
           <button className="btn btn-g btn-sm" onClick={saveRates}>💾 Save Rates</button>
         </div>
         <div style={{ overflowX: "auto" }}>
@@ -668,11 +616,10 @@ function BrandRates({ brands, setBrands, rates, setRates, onRefresh }) {
   );
 }
 
-// ══════════════════ USER MANAGEMENT ══════════════════════════════════════════
 function UserMgmt() {
   const [users, setUsers] = useState([]);
-  const [form, setForm] = useState({ name: "", username: "", password: "", role: "employee" });
-  const [msg, setMsg] = useState(null);
+  const [form, setForm]   = useState({ name: "", username: "", password: "", role: "employee" });
+  const [msg, setMsg]     = useState(null);
 
   useEffect(() => {
     supabase.from("users").select("*").order("role").then(({ data }) => setUsers(data || []));
@@ -735,21 +682,20 @@ function UserMgmt() {
   );
 }
 
-// ══════════════════ DASHBOARD ═════════════════════════════════════════════════
-function Dashboard({ rates, brands }) {
-  const [sheets, setSheets] = useState([]);
+function Dashboard() {
+  const [sheets, setSheets]     = useState([]);
   const [todayLogs, setTodayLogs] = useState([]);
   const today = todayStr();
 
   useEffect(() => {
     supabase.from("daily_sheets").select("*").order("date", { ascending: false }).limit(10).then(({ data }) => setSheets(data || []));
     supabase.from("cash_logs").select("*").eq("date", today).then(({ data }) => setTodayLogs(data || []));
-  }, []);
+  }, [today]);
 
-  const todaySh = sheets.find((s) => s.date === today);
+  const todaySh  = sheets.find((s) => s.date === today);
   const last7Rev = sheets.slice(0, 7).reduce((a, s) => a + (s.grand_total || 0), 0);
-  const cashIn = todayLogs.filter((c) => c.type !== "out").reduce((a, c) => a + c.amount, 0);
-  const cashOut = todayLogs.filter((c) => c.type === "out").reduce((a, c) => a + c.amount, 0);
+  const cashIn   = todayLogs.filter((c) => c.type !== "out").reduce((a, c) => a + c.amount, 0);
+  const cashOut  = todayLogs.filter((c) => c.type === "out").reduce((a, c) => a + c.amount, 0);
 
   return (
     <div>
@@ -783,7 +729,6 @@ function Dashboard({ rates, brands }) {
   );
 }
 
-// ══════════════════ RESTRICTED ════════════════════════════════════════════════
 function Restricted() {
   return (
     <div className="restricted">
